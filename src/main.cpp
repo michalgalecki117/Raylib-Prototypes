@@ -26,8 +26,6 @@ int main()
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);
     std::unique_ptr<Player> player = Player::makePlayer(std::move(playerShape), playerTransform, GOLD);
     
-    const Drawable& playerRenderer = player->getRenderer();
-
     // Window initialisation.
     InitWindow(screenWidth, screenHeight, "Prototype");
     // TargetFPS to detatch fps from machine performance.
@@ -374,7 +372,7 @@ int main()
             }
 
             // Draw the player on top of everything else.
-            playerRenderer.draw(player->getTransform());
+            player->draw();
             // player.Draw();
         
             EndDrawing();

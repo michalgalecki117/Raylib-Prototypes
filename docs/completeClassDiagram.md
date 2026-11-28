@@ -8,33 +8,44 @@ config:
 ---
 classDiagram
     direction TB
+
+    class ICollideableLogic {
+        <<Interface>>
+        +getCollisionProperties() CollisionProperties
+    }
+
+    ICollideableLogic <|.. Player : implements
+    ICollideableLogic <|.. Agent : implements
+
     class Player {
-        -unique_ptr~Drawable~ renderer
-        -Texture2D texture
-        -unique_ptr~Shape~ collisionShape
         -MovementCore movement
-        -ObjectTransform transform
+        -CollisionProperties colliderInfo
         +update()
     }
     
-    Player *-- Drawable : owns
-    Player *-- Shape : owns
-    Player *-- ObjectTransform : owns
     Player *-- MovementCore : owns
+    Player *-- CollisionProperties : owns
+    Player --|> GameObject : inherits
 
     class Agent {
-        -unique_ptr~Drawable~ renderer
-        -Texture2D texture
-        -unique_ptr~Shape~ collisionShape
         -PathingCore pathing
-        -ObjectTransform transform
+        -MovementCore movement
+        -CollisionProperties colliderInfo
         +update()
     }
 
-    Agent *-- Drawable : owns
-    Agent *-- Shape : owns
-    Agent *-- ObjectTransform : owns
     Agent *-- PathingCore : owns
+    Agent *-- MovementCore : owns
+    Agent *-- CollisionProperties : owns
+    Agent --|> GameObject : inherits
+
+    class CollisionProperties {
+        -bool isColliding
+        -vector~const GameObject&~ collidesWith
+        +getParent() const ICollideableLogic&
+    }
+
+    CollisionProperties --> CollisionCore : depends on  
 
     class ObjectTransform {
         -Vector2 position
@@ -43,41 +54,33 @@ classDiagram
     }
 
     class MovementCore {
-        -World& edges
         -float speed
         -float direction
-        +update(bool collides)
-        +move()
+        +attempt()
+        +update()
     }
 
-    MovementCore --> World : references
+    MovementCore --> CollisionCore : queries
 
     class PathingCore {
-        -float speed
-        -float direction
         -Navmesh& navmesh
         +generatePath(Vector2 targetPosition)
-        +update()
     }
 
     PathingCore --> Navmesh : references
 
     class GameObject {
-        -unique_ptr~Drawable~ renderer
+        -unique_ptr~IDrawable~ renderer
         -Texture2D texture
-        -unique_ptr~Shape~ collisionShape
+        -unique_ptr~IShape~ collisionShape
         -ObjectTransform transform
         -bool collider
         -bool overrideTerrain
         +makeGameObject(collisionShape, transform...) GameObject
-        +rotateTo(float angle)
-        +rotateBy(float angle, bool clockwise)
-        +moveTo(Vector2 position)
-        +moveBy(float distance)
     }
 
-    GameObject *-- Drawable : owns
-    GameObject *-- Shape : owns
+    GameObject *-- IDrawable : owns
+    GameObject *-- IShape : owns
     GameObject *-- ObjectTransform : owns
 
     class WorldGen {
@@ -108,13 +111,25 @@ classDiagram
 
     Navmesh --> World : depends on
 
-    class Perlin {        
-        -siv::PerlinNoise m_perlin
-        -uint32_t seed
-        -double scale
-        -double persistence
-        -int version
-        +sampleNoise(int, int) double
+    class CollisionCore {
+        -vector~vector~const GameObject&~~ chunks
+        -map~const GameObject&, CollisionProperties&~ objectToCollider
+        -vector~CollisionPacket~ collisionQueue
+        -buildGrid()
+        -checkCollisions(const Shape& shape1, const ObjectTransform& transform1) bool
+        -checkCollisions(shape1, transform1, shape2, transform2) bool
+        +makeCollisionCore(const World&) CollisionCore
+        +update()
+    }
+
+    CollisionCore --> World : depends on
+    CollisionCore --> CollisionPacket : uses
+
+    class CollisionPacket {
+        <<struct>>
+        +const targetTransform
+        +const bool intent
+        +const ICollideableLogic&
     }
 
     class World {
@@ -136,68 +151,84 @@ classDiagram
         +update()
     }
 
-    World <-- Perlin : depend on
     World o-- GameObject : has
+    World --> Perlin : depends on
 
-    class Drawable {
+    class Perlin {        
+        -siv::PerlinNoise m_perlin
+        -uint32_t seed
+        -double scale
+        -double persistence
+        -int version
+        +sampleNoise(int, int) double
+    }
+
+    class IDrawable {
         <<Interface>>
         +draw(const ObjectTransform& transform)
     }
 
     class ShapeDrawer {
         -Color color
-        -const Shape& shape 
+        -const IShape& shape 
         +draw(const ObjectTransform& transform)
     }
 
-    ShapeDrawer --> Shape : references
+    ShapeDrawer --> IShape : references
 
     class TextureDrawer {
         -const Texture2d& texture
         +draw(const ObjectTransform& transform)
     }
 
-    Drawable <|.. ShapeDrawer : implements
-    Drawable <|.. TextureDrawer : implements
+    IDrawable <|.. ShapeDrawer : implements
+    IDrawable <|.. TextureDrawer : implements
 
-    class Shape {
+    class IShape {
         <<Interface>>
-        static makeShape(shapePoints) unique_ptr<Shape>
+        +getMiddle() Vector2
+        +getMaxDistanceFromMiddle() float
+        static makeShape(shapePoints) unique_ptr<IShape>
     }
 
     class TCircle {
         -float radius
+        -Vector middle
     }
 
     class TRectangle {
         -Vector2 middle
+        -float maxDistance
         -Vector2 size
     }
 
     class TLine {
         -Vector2 middle
+        -float maxDistance
         -Vector2 pos1
         -Vector2 pos2
     }
 
     class TTriangle {
         -Vector2 middle
+        -float maxDistance
         -Vector2 pos1
         -Vector2 pos2
         -Vector2 pos3
     }
 
     class TPolygon {
+        -Vector2 middle
+        -float maxDistance
         -std::vector<CDT::V2d<double>> points
         -std::vector<CDT::Triangle> triangles
-        -Vector2 origin
     }
 
-    Shape <|.. TCircle : implements
-    Shape <|.. TRectangle : implements
-    Shape <|.. TPolygon : implements
-    Shape <|.. TTriangle : implements
-    Shape <|.. TLine : implements
+    IShape <|.. TCircle : implements
+    IShape <|.. TRectangle : implements
+    IShape <|.. TPolygon : implements
+    IShape <|.. TTriangle : implements
+    IShape <|.. TLine : implements
 
     class TextureGenerator {
         -map<float, Color> pattern

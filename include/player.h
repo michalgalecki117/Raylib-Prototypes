@@ -71,8 +71,13 @@ public:
     void setTargetDirection(float direction) { movement.setTargetDirection(direction); }
     void setTargetDirectionDegrees(float direction) {movement.setTargetDirectionDegrees(direction); }
 
-    const Drawable& getRenderer() const { return *renderer; }
     const ObjectTransform& getTransform() const { return transform; }
 
     void update() { movement.update(); }
+
+    // Refresh renderer.
+    void refreshRenderer(const Texture2D& texture);
+
+    // Simple drawing.
+    void draw();
 };

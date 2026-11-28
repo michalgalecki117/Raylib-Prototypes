@@ -109,3 +109,15 @@ std::unique_ptr<Player> Player::makePlayer(Texture2D texture, std::unique_ptr<Sh
     return std::unique_ptr<Player>(new Player(std::move(renderer), std::move(collisionShape), transform));
 }
 
+// Simple refresh function to remake a renderer for a new texture.
+void Player::refreshRenderer(const Texture2D& texture) 
+{
+    renderer = Drawable::makeDrawer(texture);
+    this->texture = texture;
+}
+
+// Simple drawing.
+void Player::draw() 
+{
+    renderer->draw(transform);
+}
