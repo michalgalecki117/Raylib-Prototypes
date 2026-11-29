@@ -41,7 +41,7 @@ classDiagram
 
     class CollisionProperties {
         -bool isColliding
-        -vector~const GameObject&~ collidesWith
+        -vector~const *GameObject~ collidesWith
         +getParent() const ICollideableLogic&
     }
 
@@ -112,8 +112,8 @@ classDiagram
     Navmesh --> World : depends on
 
     class CollisionCore {
-        -vector~vector~const GameObject&~~ chunks
-        -map~const GameObject&, CollisionProperties&~ objectToCollider
+        -vector~vector~const *GameObject~~ chunks
+        -map~const *GameObject, CollisionProperties&~ objectToCollider
         -vector~CollisionPacket~ collisionQueue
         -buildGrid()
         -checkCollisions(const Shape& shape1, const ObjectTransform& transform1) bool
@@ -127,8 +127,8 @@ classDiagram
 
     class CollisionPacket {
         <<struct>>
-        +const targetTransform
         +const bool intent
+        +const Transform targetTransform
         +const ICollideableLogic&
     }
 

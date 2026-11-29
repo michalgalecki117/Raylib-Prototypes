@@ -29,6 +29,42 @@ void MovementCore::setTargetDirectionDegrees(float direction)
     this->targetDirection = degrees * (PI / 180.0f);
 }
 
+// Attempt movement, send query to CollisionCore to check collisions first.
+myQueries::CollisionPacket MovementCore::attempt(const ICollideableLogic& object) 
+{
+    // Initialising the query.
+    bool intent;
+    
+    // Get current transform properties of object.
+    Vector2 position = transform.getPosition();
+    float rotation = transform.getRotationRad();
+
+    // Calculate movement change based on direction and speed.
+    float deltaX = std::cos(direction) * speed;
+    float deltaY = std::sin(direction) * speed;
+
+    // Temporary variable for moving targetPosition of targetTransform.
+    Vector2 targetPosition = position;
+
+    // Build initial targetTransform.
+    ObjectTransform targetTransform = ObjectTransform(position, rotation, 1.0f);
+
+    // If the object indeed is in movement...
+    if (speed > 0.05f) 
+    {
+        // Intent is true.
+        intent = true;
+        // And target transform is changed to targetPosition.
+        targetPosition.x += deltaX;
+        targetPosition.y += deltaY;
+        targetTransform.setPosition(targetPosition);
+    }
+    else { intent = false; }
+
+    myQueries::CollisionPacket query = {intent, targetTransform, &object};
+    return query;
+}
+
 /*
 Moveable object update function.
 Updates object position and speed every frame regardless of input.
@@ -40,8 +76,9 @@ void MovementCore::update()
     Vector2 position = transform.getPosition();
     float rotation = transform.getRotationRad();
 
-    // Decrease the speed every frame with no input.
-    speed *= 0.9f;
+    // Calculate movement change based on direction and speed.
+    float deltaX = std::cos(direction) * speed;
+    float deltaY = std::sin(direction) * speed;
 
     // Ignore smoothing out under very low speeds.
     if (speed <= 0.5f) 
@@ -61,15 +98,16 @@ void MovementCore::update()
         direction += (difference * 0.20f);
     }
 
-    // Calculate movement change based on direction and speed.
-    float deltaX = std::cos(direction) * speed;
-    float deltaY = std::sin(direction) * speed;
-
     position.x += deltaX;
     position.y += deltaY;
 
     transform.setPosition(position);
     transform.setRotationRad(rotation);
+
+    // Decrease the speed every frame.
+    speed *= 0.9f;
+    // Also clamp it near 0 values.
+    if (speed <= 0.1f) { speed = 0.0f; }
 }
 
 //-------------------------------------------------------------------------------------------------------------------------------
@@ -82,7 +120,8 @@ Player::Player(
     std::unique_ptr<Shape> collisionShape, 
     ObjectTransform transform) 
         : GameObject(std::move(renderer),std::move(collisionShape),transform),
-        movement(MovementCore::makeMovementCore(this->transform))
+        movement(MovementCore::makeMovementCore(this->transform)),
+        collisionProperties(CollisionProperties::makeCollisionProperties())
     {};
 
 // Factory.
@@ -105,6 +144,13 @@ std::unique_ptr<Player> Player::makePlayer(Texture2D texture, std::unique_ptr<Sh
     // Call the actual private constructor.
     exists = true;
     return std::unique_ptr<Player>(new Player(std::move(renderer), std::move(collisionShape), transform));
+}
+
+myQueries::CollisionPacket Player::attempt() 
+{
+    return movement.attempt(
+        static_cast<const ICollideableLogic&>(*this)
+    );
 }
 
 void Player::draw() 

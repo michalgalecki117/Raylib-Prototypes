@@ -8,6 +8,7 @@
 #include "gameObject.h"
 #include "textureGenerator.h"
 #include "player.h"
+#include "collisionLogic.h"
 
 // Main function called at launch.
 int main() 
@@ -27,7 +28,7 @@ int main()
     SetTargetFPS(60);
 
 
-    
+
     // Player object initialisation.
     std::unique_ptr<Shape> playerShape = Shape::makePolygon({
         {0.0f, 10.0f},
@@ -42,6 +43,9 @@ int main()
         
     // Initialise world generation pipeline and storage.
     WorldGen worldGen = WorldGen::makeNew(1338, 0.02, 0.01, 0.44, screenDimensions, 15);
+
+    // Player query for collision detection with CollisionCore.
+    myQueries::CollisionPacket playerPacket;
 
     // Transform component of the background texture itself.
     ObjectTransform backgroundTransform = ObjectTransform((Vector2){500.0f,375.0f}, 0, 1);
@@ -273,7 +277,12 @@ int main()
                 player->setSpeed(2.0f);
             }
 
-        // Player object is the only object requiring continues unconditional updates. 
+        // Get player movement attempt query for CollisionCore.
+        playerPacket = player->attempt();
+
+        // Call CollisionCore update to check for every GameObject's collision status.
+
+        // Player movemment update.
         player->update();
 
 

@@ -7,6 +7,7 @@
 #include "shapes.h"
 #include "transform.h"
 #include "gameObject.h"
+#include "collisionLogic.h"
 
 class MovementCore // Movement engine of simple moving objects. 
 {
@@ -34,15 +35,20 @@ public:
     void setTargetDirection(float direction) { this->targetDirection = direction; }
     void setTargetDirectionDegrees(float direction);
 
+    // Attempt movement, send query to CollisionCore to check collisions first.
+    myQueries::CollisionPacket attempt(const ICollideableLogic& object);
     // Update movement.
     void update();
 };
 
-class Player : public GameObject // Main Player class is also a GameObject.
+// Main Player class is also a GameObject and collision logic.
+class Player : public GameObject, public ICollideableLogic 
 {
 private:
     // Stores a logic component, MovementCore responsible for moving the object.
     MovementCore movement;
+    // Stores a logic component, CollisionProperties responsible for collision resolution.
+    CollisionProperties collisionProperties;
 
     // Class variable to check if player object already exists.
     static inline bool exists = false;
@@ -64,9 +70,11 @@ public:
     float getDirection() const { return movement.getDirection(); }
     void setTargetDirection(float direction) { movement.setTargetDirection(direction); }
     void setTargetDirectionDegrees(float direction) {movement.setTargetDirectionDegrees(direction); }
+    CollisionProperties& getCollisionProperties() override { return collisionProperties; }
 
     const ObjectTransform& getTransform() const { return transform; }
 
+    myQueries::CollisionPacket attempt();
     void update() { movement.update(); }
 
     void draw() override;

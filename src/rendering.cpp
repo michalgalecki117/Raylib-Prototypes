@@ -4,40 +4,16 @@
 #include <cmath>
 #include "CDT/CDT.h"
 
+
+//-------------------------------------------------------------------------------------------------------------------------------
+// ShapeDrawer Class. 
+//-------------------------------------------------------------------------------------------------------------------------------
+
 // Factory function of Drawable interface. 
 // It makes the ShapeDrawer when provided a color and shape.
 std::unique_ptr<Drawable> Drawable::makeDrawer(const Color& color, const Shape& shape) 
 {
     return std::unique_ptr<Drawable>(new ShapeDrawer(color, shape));
-}
-
-// Factory function of Drawable interface. 
-// It makes the TextureDrawer when provided a texture.
-std::unique_ptr<Drawable> Drawable::makeDrawer(const Texture2D& texture)
-{
-    return std::unique_ptr<Drawable>(new TextureDrawer(texture));
-}
-
-// draw function of the TextureDrawer class.
-// Draws its loaded texture at the position, rotation and scale indicated by transform.
-void TextureDrawer::draw(const ObjectTransform& transform) const
-{
-    const Vector2& position = transform.getPosition();
-    const float& rotation = transform.getRotation();
-    const float& scale = transform.getScale();
-
-    float width = static_cast<float>(texture.width) * scale;
-    float height = static_cast<float>(texture.height) * scale;
-
-    DrawTexturePro(
-        texture,
-        (Rectangle){ 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height)},          
-        (Rectangle){ position.x, position.y, width, height },    
-        (Vector2){ width * 0.5f, height * 0.5f },                                              
-        rotation,                                                           
-        WHITE                                                           
-    );
-
 }
 
 // draw function of the ShapeDrawer class.
@@ -154,4 +130,38 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
             DrawTriangle(v0, v1, v2, color);
         }
     }
+}
+
+
+//-------------------------------------------------------------------------------------------------------------------------------
+// TextureDrawer Class. 
+//-------------------------------------------------------------------------------------------------------------------------------
+
+// Factory function of Drawable interface. 
+// It makes the TextureDrawer when provided a texture.
+std::unique_ptr<Drawable> Drawable::makeDrawer(const Texture2D& texture)
+{
+    return std::unique_ptr<Drawable>(new TextureDrawer(texture));
+}
+
+// draw function of the TextureDrawer class.
+// Draws its loaded texture at the position, rotation and scale indicated by transform.
+void TextureDrawer::draw(const ObjectTransform& transform) const
+{
+    const Vector2& position = transform.getPosition();
+    const float& rotation = transform.getRotation();
+    const float& scale = transform.getScale();
+
+    float width = static_cast<float>(texture.width) * scale;
+    float height = static_cast<float>(texture.height) * scale;
+
+    DrawTexturePro(
+        texture,
+        (Rectangle){ 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height)},          
+        (Rectangle){ position.x, position.y, width, height },    
+        (Vector2){ width * 0.5f, height * 0.5f },                                              
+        rotation,                                                           
+        WHITE                                                           
+    );
+
 }
