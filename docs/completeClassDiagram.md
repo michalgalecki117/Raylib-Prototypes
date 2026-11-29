@@ -187,7 +187,7 @@ classDiagram
     class IShape {
         <<Interface>>
         +getMiddle() Vector2
-        +getMaxDistanceFromMiddle() float
+        +getMaxDistance() float
         static makeShape(shapePoints) unique_ptr<IShape>
     }
 
@@ -197,31 +197,31 @@ classDiagram
     }
 
     class TRectangle {
+        -Vector2 size
         -Vector2 middle
         -float maxDistance
-        -Vector2 size
     }
 
     class TLine {
-        -Vector2 middle
-        -float maxDistance
         -Vector2 pos1
         -Vector2 pos2
+        -Vector2 middle
+        -float maxDistance
     }
 
     class TTriangle {
-        -Vector2 middle
-        -float maxDistance
         -Vector2 pos1
         -Vector2 pos2
         -Vector2 pos3
+        -Vector2 middle
+        -float maxDistance
     }
 
     class TPolygon {
-        -Vector2 middle
-        -float maxDistance
         -std::vector<CDT::V2d<double>> points
         -std::vector<CDT::Triangle> triangles
+        -Vector2 middle
+        -float maxDistance
     }
 
     IShape <|.. TCircle : implements

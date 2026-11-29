@@ -44,15 +44,18 @@ void TextureDrawer::draw(const ObjectTransform& transform) const
 // Draws its shape in its given color at the position, rotation and scale indicated by transform.
 void ShapeDrawer::draw(const ObjectTransform& transform) const
 {
-    const Vector2& position = transform.getPosition();
-    const float& rotation = transform.getRotation();
-    const float& scale = transform.getScale();
+    const Vector2 position = transform.getPosition();
+    const float rotation = transform.getRotation();
+    const float scale = transform.getScale();
+    const Vector2 middle = shape.getMiddle();
+
+    Vector2 trueMiddle;
+    trueMiddle.x = position.x + middle.x;
+    trueMiddle.y = position.y + middle.y;
 
     float radians = rotation * DEG2RAD;
     float cosA = cos(radians);
     float sinA = sin(radians);
-
-    Vector2 middle;
 
     auto translateVertex = [&](Vector2 vertex) 
         {
@@ -71,7 +74,7 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
 
     if (const auto* circle = dynamic_cast<const TCircle*>(&shape)) 
     {
-        DrawCircleV(position, circle->getRadius(), color);
+        DrawCircleV(trueMiddle, circle->getRadius(), color);
     }
 
     if (const auto* rectangle = dynamic_cast<const TRectangle*>(&shape)) 
@@ -81,11 +84,16 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
         float width = size.x * scale;
         float height = size.y * scale;
 
-        Rectangle rect = {position.x, position.y, width, height};
+        Rectangle rect = {
+            trueMiddle.x - (width / 2.0f), 
+            trueMiddle.y - (height / 2.0f), 
+            width, 
+            height
+        };
 
         DrawRectanglePro(
             rect,
-            (Vector2){size.x * 0.5f * scale, size.y * 0.5f * scale},
+            middle,
             rotation,
             color
         );
@@ -94,7 +102,6 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
     if (const auto* triangle = dynamic_cast<const TTriangle*>(&shape)) 
     {
         std::vector<Vector2> pos = triangle->getVertices();
-        middle = triangle->getMiddle();
         Vector2 pos1 = pos[0];
         Vector2 pos2 = pos[1];
         Vector2 pos3 = pos[2]; 
@@ -110,7 +117,6 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
     if (const auto* line = dynamic_cast<const TLine*>(&shape)) 
     {
         std::vector<Vector2> pos = line->getVertices();
-        middle = line->getMiddle();
         Vector2 pos1 = pos[0];
         Vector2 pos2 = pos[1]; 
 
@@ -125,7 +131,6 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
     {
         const std::vector<CDT::V2d<double>>& points = polygon->getPoints();
         const std::vector<CDT::Triangle>& triangles = polygon->getTriangles();
-        middle = polygon->getOrigin();
 
         // Gets every CDT triangle in mesh.
         for (const CDT::Triangle& t : triangles) 
@@ -149,6 +154,4 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
             DrawTriangle(v0, v1, v2, color);
         }
     }
-    
-
 }

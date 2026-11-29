@@ -22,7 +22,14 @@ int main()
     Vector2 screenDimensions = { (float)screenWidth, (float)screenHeight };
     
     // Player object initialisation.
-    std::unique_ptr<Shape> playerShape = Shape::makeCircle(5);
+    std::unique_ptr<Shape> playerShape = Shape::makePolygon({
+        {0.0f, 10.0f},
+        {8.66f, 5.0f},
+        {8.66f, -5.0f},
+        {0.0f, -10.0f},
+        {-8.66f, -5.0f},
+        {-8.66f, 5.0f}
+    });
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);
     std::unique_ptr<Player> player = Player::makePlayer(std::move(playerShape), playerTransform, GOLD);
     
