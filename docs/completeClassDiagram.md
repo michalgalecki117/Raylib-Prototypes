@@ -56,7 +56,7 @@ classDiagram
     class MovementCore {
         -float speed
         -float direction
-        +attempt()
+        +attempt() CollisionPacket
         +update()
     }
 

@@ -20,6 +20,13 @@ int main()
     constexpr int screenHeight = 750;
     // Vector2 used for passing to a few objects.
     Vector2 screenDimensions = { (float)screenWidth, (float)screenHeight };
+
+    // Window initialisation.
+    InitWindow(screenWidth, screenHeight, "Prototype");
+    // TargetFPS to detatch fps from machine performance.
+    SetTargetFPS(60);
+
+
     
     // Player object initialisation.
     std::unique_ptr<Shape> playerShape = Shape::makePolygon({
@@ -32,12 +39,7 @@ int main()
     });
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);
     std::unique_ptr<Player> player = Player::makePlayer(std::move(playerShape), playerTransform, GOLD);
-    
-    // Window initialisation.
-    InitWindow(screenWidth, screenHeight, "Prototype");
-    // TargetFPS to detatch fps from machine performance.
-    SetTargetFPS(60);
-    
+        
     // Initialise world generation pipeline and storage.
     WorldGen worldGen = WorldGen::makeNew(1338, 0.02, 0.01, 0.44, screenDimensions, 15);
 

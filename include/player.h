@@ -6,6 +6,7 @@
 #include "rendering.h"
 #include "shapes.h"
 #include "transform.h"
+#include "gameObject.h"
 
 class MovementCore // Movement engine of simple moving objects. 
 {
@@ -37,16 +38,9 @@ public:
     void update();
 };
 
-class Player // Main player class. 
+class Player : public GameObject // Main Player class is also a GameObject.
 {
 private:
-    // Stores it's own renderer and possibly texture.
-    std::unique_ptr<Drawable> renderer;
-    Texture2D texture;
-    // Aswell as the shape it uses for collisions.
-    std::unique_ptr<Shape> collisionShape;
-    // Aswelll as it's own transform to be modified by said MovementCore.
-    ObjectTransform transform;
     // Stores a logic component, MovementCore responsible for moving the object.
     MovementCore movement;
 
@@ -75,9 +69,5 @@ public:
 
     void update() { movement.update(); }
 
-    // Refresh renderer.
-    void refreshRenderer(const Texture2D& texture);
-
-    // Simple drawing.
-    void draw();
+    void draw() override;
 };

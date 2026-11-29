@@ -8,7 +8,7 @@
 
 class GameObject // GameObject class to hold and manage world obstacles.
 {
-private:
+protected:
     // Stores renderer for drawing itself.
     std::unique_ptr<Drawable> renderer;
     // Stores texture if it has one.
@@ -38,18 +38,9 @@ public:
     ObjectTransform getTransform() const { return transform; }
     Shape& getShape() const { return *collisionShape; }
 
-    // Direct movement operations.
-
-    // rotate functions in degrees.
-    void rotateTo(float angle);
-    void rotateBy(float angle, bool clockwise = true);
-    // move functions to move to the designated position.
-    void moveTo(Vector2 position);
-    void moveBy(float distance);
-
     // Refresh renderer.
-    void refreshRenderer(const Texture2D& texture);
+    virtual void refreshRenderer(const Texture2D& texture);
 
     // Simple drawing.
-    void draw();
+    virtual void draw();
 };

@@ -6,7 +6,7 @@
 
 // Private constructor.
 MovementCore::MovementCore(ObjectTransform& transform)
-    : transform(transform), speed(0.0f), direction(0.0f)
+    : transform(transform), speed(0.0f), direction(0.0f), targetDirection(0.0f)
 {}
 
 // Public factories.
@@ -81,9 +81,7 @@ Player::Player(
     std::unique_ptr<Drawable> renderer, 
     std::unique_ptr<Shape> collisionShape, 
     ObjectTransform transform) 
-        : renderer(std::move(renderer)), 
-        collisionShape(std::move(collisionShape)),
-        transform(transform),
+        : GameObject(std::move(renderer),std::move(collisionShape),transform),
         movement(MovementCore::makeMovementCore(this->transform))
     {};
 
@@ -102,22 +100,14 @@ std::unique_ptr<Player> Player::makePlayer(std::unique_ptr<Shape> collisionShape
 std::unique_ptr<Player> Player::makePlayer(Texture2D texture, std::unique_ptr<Shape> collisionShape, ObjectTransform transform)
 {
     if (exists) { return nullptr;}
-    exists = true;
     // Creating a renderer using the Drawable interface factory.
     std::unique_ptr<Drawable> renderer =  Drawable::makeDrawer(texture);
     // Call the actual private constructor.
+    exists = true;
     return std::unique_ptr<Player>(new Player(std::move(renderer), std::move(collisionShape), transform));
 }
 
-// Simple refresh function to remake a renderer for a new texture.
-void Player::refreshRenderer(const Texture2D& texture) 
-{
-    renderer = Drawable::makeDrawer(texture);
-    this->texture = texture;
-}
-
-// Simple drawing.
 void Player::draw() 
 {
-    renderer->draw(transform);
+    GameObject::draw();
 }

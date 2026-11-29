@@ -66,50 +66,11 @@ GameObject GameObject::makeGameObject(const Texture2D& texture, std::unique_ptr<
     return GameObject(std::move(renderer), std::move(collisionShape), transform, collider, overrideTerrain);
 }
 
-// rotateTo a given angle directly.
-void GameObject::rotateTo(float angle) 
-{
-    transform.setRotation(angle);
-}
-
-// rotateBy a certain angle, either clockwise or counterclockwise.
-void GameObject::rotateBy(float angle, bool clockwise) 
-{
-    // Get current rotation first.
-    float current = transform.getRotation();
-    if (clockwise) 
-    {   
-        // Then rotate by given angle.
-        transform.setRotation(fmod(current + angle, 360.0f));
-    }
-    else 
-    {
-        transform.setRotation(fmod(current - angle,  360.0f));
-    }
-}
-
-void GameObject::moveTo(Vector2 position) 
-{
-    transform.setPosition(position);
-}
-
-void GameObject::moveBy(float distance) 
-{
-    Vector2 currentPos = transform.getPosition();
-    float currentRot = transform.getRotationRad();
-
-    float deltaX = cos(currentRot) * distance;
-    float deltaY = sin(currentRot) * distance;
-
-    transform.setPosition({
-        currentPos.x + deltaX,
-        currentPos.y + deltaY});
-}
-
 // Simple refresh function to remake a renderer for a new texture.
 void GameObject::refreshRenderer(const Texture2D& texture) 
 {
     renderer = Drawable::makeDrawer(texture);
+    this->texture = texture;
 }
 
 // Simple drawing.
