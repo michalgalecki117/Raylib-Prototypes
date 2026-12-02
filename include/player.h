@@ -39,6 +39,7 @@ public:
     myQueries::CollisionPacket attempt(const ICollideableLogic& object);
     // Update movement.
     void update();
+    void update(const CollisionProperties& CollisionProperties);
 };
 
 // Main Player class is also a GameObject and collision logic.
@@ -70,12 +71,15 @@ public:
     float getDirection() const { return movement.getDirection(); }
     void setTargetDirection(float direction) { movement.setTargetDirection(direction); }
     void setTargetDirectionDegrees(float direction) {movement.setTargetDirectionDegrees(direction); }
+
+    // Implementation of ICollideableLogic.
     CollisionProperties& getCollisionProperties() override { return collisionProperties; }
+    const GameObject& getGameObject() const override { return *this; }
 
     const ObjectTransform& getTransform() const { return transform; }
 
     myQueries::CollisionPacket attempt();
-    void update() { movement.update(); }
+    void update() { movement.update(collisionProperties); }
 
     void draw() override;
 };

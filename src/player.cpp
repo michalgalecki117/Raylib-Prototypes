@@ -110,6 +110,49 @@ void MovementCore::update()
     if (speed <= 0.1f) { speed = 0.0f; }
 }
 
+void MovementCore::update(const CollisionProperties& collisionProperties) 
+{
+    // Get current transform properties of object.
+    Vector2 position = transform.getPosition();
+    float rotation = transform.getRotationRad();
+
+    // Calculate movement change based on direction and speed.
+    float deltaX = std::cos(direction) * speed;
+    float deltaY = std::sin(direction) * speed;
+
+    // Ignore smoothing out under very low speeds.
+    if (speed <= 0.5f) 
+    {
+        // Directly set the new target_direction as the current direction.
+        direction = targetDirection;
+    }
+    // Smooth out rotation.
+    else if (speed >= 1.0f)
+    {
+        // Calculate the difference in direction, between current and target.
+        float difference = fmod(targetDirection - direction + 3.0f * PI, 2.0f * PI);
+        // Ensure difference rotates the shortest way. Not always to the right or left.
+        if (difference < 0.0f) { difference += 2.0f * PI; }
+        difference -= PI;
+        // Smooth out the transition over time by only rotating a fraction of the difference.
+        direction += (difference * 0.20f);
+    }
+
+    position.x += deltaX;
+    position.y += deltaY;
+
+    if (!collisionProperties.getIsColliding()) 
+    {
+        transform.setPosition(position);
+        transform.setRotationRad(rotation);
+    }
+
+    // Decrease the speed every frame.
+    speed *= 0.9f;
+    // Also clamp it near 0 values.
+    if (speed <= 0.1f) { speed = 0.0f; }
+}
+
 //-------------------------------------------------------------------------------------------------------------------------------
 // Player Class. 
 //-------------------------------------------------------------------------------------------------------------------------------

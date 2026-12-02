@@ -27,16 +27,14 @@ int main()
     // TargetFPS to detatch fps from machine performance.
     SetTargetFPS(60);
 
-
-
     // Player object initialisation.
-    std::unique_ptr<Shape> playerShape = Shape::makePolygon({
-        {0.0f, 10.0f},
+    std::unique_ptr<Shape> playerShape = Shape::makeCircle(5, {
+        /*{0.0f, 10.0f},
         {8.66f, 5.0f},
         {8.66f, -5.0f},
         {0.0f, -10.0f},
         {-8.66f, -5.0f},
-        {-8.66f, 5.0f}
+        {-8.66f, 5.0f} */
     });
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);
     std::unique_ptr<Player> player = Player::makePlayer(std::move(playerShape), playerTransform, GOLD);
@@ -46,6 +44,15 @@ int main()
 
     // Player query for collision detection with CollisionCore.
     myQueries::CollisionPacket playerPacket;
+
+    // Initialise the CollisionCore itself from world;
+    std::unique_ptr<CollisionCore> collisions = CollisionCore::makeCollisionCore(worldGen.getWorld(), {50.0f, 50.0f});
+
+    // Insert player object into CollisionCore.
+    collisions->addMoveable(
+        static_cast<const ICollideableLogic&>(*player),
+        player->getCollisionProperties()
+    );
 
     // Transform component of the background texture itself.
     ObjectTransform backgroundTransform = ObjectTransform((Vector2){500.0f,375.0f}, 0, 1);
@@ -281,6 +288,7 @@ int main()
         playerPacket = player->attempt();
 
         // Call CollisionCore update to check for every GameObject's collision status.
+        collisions->update({playerPacket});
 
         // Player movemment update.
         player->update();
