@@ -159,9 +159,47 @@ void CollisionCore::buildGrid(const World& world)
     }
 }
 
+// Global function for checking collisions between a shape and a world edge.
+// Returns true if collision detected, false otherwise.
+// Requires the shape, the shape's transform and the edge to check against.
 bool CollisionCore::checkCollisions(const Shape& shape1, const ObjectTransform& transform1, std::pair<size_t, size_t> edge) 
 {
-// ????
+    // Dynamic cast to circle, if applicable.
+    if (const auto* circle = dynamic_cast<const TCircle*>(&shape1)) 
+    {
+        // Delegate collision checking to raylib's CheckCollisionCircleLine function.
+        return CheckCollisionCircleLine(transform1.getPosition(), circle->getRadius(), points[edge.first], points[edge.second]);
+    }
+
+    // Dynamic cast to rectangle, if applicable.
+    // This ignores rotation and scale for now. TO DO LATER.
+    // TESTING TEMPORARY
+    if (const auto* rectangle = dynamic_cast<const TRectangle*>(&shape1))
+    {
+        // Delegate collision checking to raylib's CheckCollisionLineRec function.
+        return CheckCollisionLineRec(points[edge.first], points[edge.second], {transform1.getPosition().x, transform1.getPosition().y, rectangle->getSize().x, rectangle->getSize().y});
+    }
+
+    // Dynamic cast to triangle, if applicable.
+    // This ignores rotation and scale for now. TO DO LATER.
+    // TESTING TEMPORARY
+    if (const auto* triangle = dynamic_cast<const TTriangle*>(&shape1))
+    {
+        // Delegate collision checking to raylib's CheckCollisionLines function.
+        const std::vector<Vector2>& vertices = triangle->getVertices();
+        Vector2 p1 = {transform1.getPosition().x + vertices[0].x, transform1.getPosition().y + vertices[0].y};
+        Vector2 p2 = {transform1.getPosition().x + vertices[1].x, transform1.getPosition().y + vertices[1].y};
+        Vector2 p3 = {transform1.getPosition().x + vertices[2].x, transform1.getPosition().y + vertices[2].y};
+
+        return (
+            CheckCollisionLines(points[edge.first], points[edge.second], p1, p2, nullptr) ||
+            CheckCollisionLines(points[edge.first], points[edge.second], p2, p3, nullptr) ||
+            CheckCollisionLines(points[edge.first], points[edge.second], p3, p1, nullptr)
+        );
+        
+    }
+
+
 return false;
 }
 
@@ -236,7 +274,9 @@ void CollisionCore::update(const std::vector<myQueries::CollisionPacket>& packet
         Vector2 trueMiddle;
         trueMiddle.x = x + middle.x;
         trueMiddle.y = y + middle.y;
-        
+        // TEMPORARY TESTING
+        // THE PROBLEM IS RIGHT HERE, THE TRUE MIDDLE IS SUPPOSED TO BE USED ALONGSIDE THE TRANSFORM
+        // HONESTLY MAYBE EVEN REPLACING THE TRANSFORM POSITION.
 
         // Extract from that the minimum and maximum possible chunks.
         // That any given edge can be in.
@@ -258,7 +298,7 @@ void CollisionCore::update(const std::vector<myQueries::CollisionPacket>& packet
                 for (const auto& edge : chunks[row * cols + col].edges) 
                 {
                     // Check collisions with every edge.
-                    if (CheckCollisionCircleLine(trueMiddle, shape.getMaxDistance(), points[edge.first], points[edge.second])) 
+                    if (checkCollisions(shape, t, edge)) 
                     {
                         // If an edge does in fact collide, add it to map, keyed to requester.
                         objectToLine.insert_or_assign(object, std::pair<Vector2, Vector2>({points[edge.first],points[edge.second]}));
