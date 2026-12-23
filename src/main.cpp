@@ -28,13 +28,13 @@ int main()
     SetTargetFPS(60);
 
     // Player object initialisation.
-    std::unique_ptr<Shape> playerShape = Shape::makeTriangle(//{
+    std::unique_ptr<Shape> playerShape = Shape::makeRectangle(//{
         //{8.66f, 5.0f},
-        {0.0f, 10.0f},
+        {20.0f, 10.0f}//,
         //{-8.66f, 5.0f},
-        {8.66f, -5.0f},
+        //{-8.66f, -5.0f},
         //{0.0f, -10.0f},
-        {-8.66f, -5.0f}
+        //{8.66f, -5.0f}
     //}
     );
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);

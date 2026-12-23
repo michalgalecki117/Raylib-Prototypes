@@ -164,44 +164,64 @@ void CollisionCore::buildGrid(const World& world)
 // Requires the shape, the shape's transform and the edge to check against.
 bool CollisionCore::checkCollisions(const Shape& shape1, const ObjectTransform& transform1, std::pair<size_t, size_t> edge) 
 {
+    Vector2 middle = shape1.getMiddle();
+    Vector2 position = transform1.getPosition();
+    float scale = transform1.getScale();
+    float rotation = transform1.getRotationRad();
+
+    float cosA = cos(rotation);
+    float sinA = sin(rotation);
+
+    auto translateVertex = [&](Vector2 vertex) 
+        {
+            float relX = vertex.x - middle.x;
+            float relY = vertex.y - middle.y;
+
+            float scaledX = relX * scale;
+            float scaledY = relY * scale;
+
+            float rotX = (scaledX * cosA) - (scaledY * sinA);
+            float rotY = (scaledX * sinA) + (scaledY * cosA);
+
+            return (Vector2){rotX + position.x, rotY + position.y};
+        };
+
     // Dynamic cast to circle, if applicable.
     if (const auto* circle = dynamic_cast<const TCircle*>(&shape1)) 
     {
         // Delegate collision checking to raylib's CheckCollisionCircleLine function.
-        return CheckCollisionCircleLine(transform1.getPosition(), circle->getRadius(), points[edge.first], points[edge.second]);
+        return CheckCollisionCircleLine(position, circle->getRadius(), points[edge.first], points[edge.second]);
     }
 
     // Dynamic cast to rectangle, if applicable.
-    // This ignores rotation and scale for now. TO DO LATER.
-    // TESTING TEMPORARY
     if (const auto* rectangle = dynamic_cast<const TRectangle*>(&shape1))
     {
-        const Vector2 pos = transform1.getPosition();
-        const Vector2 mid = rectangle->getMiddle();
         const Vector2 size = rectangle->getSize();
+        Vector2 topLeft = translateVertex({-size.x / 2.0f, -size.y / 2.0f});
+        Vector2 topRight = translateVertex({size.x / 2.0f, -size.y / 2.0f});
+        Vector2 bottomRight = translateVertex({size.x / 2.0f, size.y / 2.0f});
+        Vector2 bottomLeft = translateVertex({-size.x / 2.0f, size.y / 2.0f});
 
-        // Matches ShapeDrawer::draw's centered anchor when middle is (0, 0),
-        // while still respecting a non-zero middle offset.
-        Rectangle rect{
-            pos.x + mid.x - (size.x * 0.5f),
-            pos.y + mid.y - (size.y * 0.5f),
-            size.x,
-            size.y
-        };
-
-    return CheckCollisionLineRec(points[edge.first], points[edge.second], rect);
+        return (
+            CheckCollisionLines(points[edge.first], points[edge.second], topLeft, topRight, nullptr) ||
+            CheckCollisionLines(points[edge.first], points[edge.second], topRight, bottomRight, nullptr) ||
+            CheckCollisionLines(points[edge.first], points[edge.second], bottomRight, bottomLeft, nullptr) ||
+            CheckCollisionLines(points[edge.first], points[edge.second], bottomLeft, topLeft, nullptr) ||
+            CheckCollisionPointTriangle(points[edge.first], topLeft, topRight, bottomRight) ||
+            CheckCollisionPointTriangle(points[edge.second], topLeft, topRight, bottomRight) ||
+            CheckCollisionPointTriangle(points[edge.first], topLeft, bottomRight, bottomLeft) ||
+            CheckCollisionPointTriangle(points[edge.second], topLeft, bottomRight, bottomLeft)
+        );
     }
 
     // Dynamic cast to triangle, if applicable.
-    // This ignores rotation and scale for now. TO DO LATER.
-    // TESTING TEMPORARY
     if (const auto* triangle = dynamic_cast<const TTriangle*>(&shape1))
     {
         // Delegate collision checking to raylib's CheckCollisionLines function.
         const std::vector<Vector2>& vertices = triangle->getVertices();
-        Vector2 p1 = {transform1.getPosition().x + vertices[0].x, transform1.getPosition().y + vertices[0].y};
-        Vector2 p2 = {transform1.getPosition().x + vertices[1].x, transform1.getPosition().y + vertices[1].y};
-        Vector2 p3 = {transform1.getPosition().x + vertices[2].x, transform1.getPosition().y + vertices[2].y};
+        Vector2 p1 = translateVertex(vertices[0]);
+        Vector2 p2 = translateVertex(vertices[1]);
+        Vector2 p3 = translateVertex(vertices[2]);
 
         return (
             CheckCollisionLines(points[edge.first], points[edge.second], p1, p2, nullptr) ||
@@ -213,17 +233,15 @@ bool CollisionCore::checkCollisions(const Shape& shape1, const ObjectTransform& 
     }
 
     // Dynamic cast to polygon, if applicable.
-    // This ignores rotation and scale for now. TO DO LATER.
-    // TESTING TEMPORARY
     if (const auto* polygon = dynamic_cast<const TPolygon*>(&shape1))
     {
         // As polygon is made up of triangles, we can simply check each triangle for collisions.
         const std::vector<CDT::Triangle>& triangles = polygon->getTriangles();
         for (const CDT::Triangle& t : triangles) 
         {
-            Vector2 p1 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[0]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[0]].y)};
-            Vector2 p2 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[1]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[1]].y)};
-            Vector2 p3 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[2]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[2]].y)};
+            Vector2 p1 = translateVertex({static_cast<float>(polygon->getPoints()[t.vertices[0]].x), static_cast<float>(polygon->getPoints()[t.vertices[0]].y)});
+            Vector2 p2 = translateVertex({static_cast<float>(polygon->getPoints()[t.vertices[1]].x), static_cast<float>(polygon->getPoints()[t.vertices[1]].y)});
+            Vector2 p3 = translateVertex({static_cast<float>(polygon->getPoints()[t.vertices[2]].x), static_cast<float>(polygon->getPoints()[t.vertices[2]].y)});
 
             if (
                 CheckCollisionLines(points[edge.first], points[edge.second], p1, p2, nullptr) ||
@@ -305,10 +323,6 @@ void CollisionCore::update(const std::vector<myQueries::CollisionPacket>& packet
         float s = t.getScale();
         maxDistance *= s;
 
-        
-        // Find true origin of object shape.
-        Vector2 middle = shape.getMiddle();
-        
         // Extract from that the minimum and maximum possible chunks.
         // That any given edge can be in.
         int minCol = static_cast<int>(std::floor((x - maxDistance) / sizeX));

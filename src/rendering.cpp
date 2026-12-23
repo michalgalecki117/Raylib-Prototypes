@@ -67,9 +67,10 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
             height
         };
 
+        Vector2 tmpMiddle = {width / 2.0f, height / 2.0f};
         DrawRectanglePro(
             rect,
-            middle,
+            tmpMiddle,
             rotation,
             color
         );
