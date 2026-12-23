@@ -308,10 +308,7 @@ void CollisionCore::update(const std::vector<myQueries::CollisionPacket>& packet
         
         // Find true origin of object shape.
         Vector2 middle = shape.getMiddle();
-        Vector2 trueMiddle;
-        trueMiddle.x = x + middle.x;
-        trueMiddle.y = y + middle.y;
-
+        
         // Extract from that the minimum and maximum possible chunks.
         // That any given edge can be in.
         int minCol = static_cast<int>(std::floor((x - maxDistance) / sizeX));

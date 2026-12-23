@@ -29,6 +29,15 @@ void MovementCore::setTargetDirectionDegrees(float direction)
     this->targetDirection = degrees * (PI / 180.0f);
 }
 
+void MovementCore::setTargetRotationDegrees(float rotation) 
+{
+    // Ensure degrees positive and modulo 360.
+    float degrees = fmod(rotation, 360.0f);
+    if (degrees < 0.0f) degrees += 360.0f;
+
+    this->targetRotation = degrees * (PI / 180.0f);
+}
+
 // Attempt movement, send query to CollisionCore to check collisions first.
 myQueries::CollisionPacket MovementCore::attempt(const ICollideableLogic& object) 
 {
@@ -58,6 +67,14 @@ myQueries::CollisionPacket MovementCore::attempt(const ICollideableLogic& object
         targetPosition.x += deltaX;
         targetPosition.y += deltaY;
         targetTransform.setPosition(targetPosition);
+        targetTransform.setRotationRad(targetRotation);
+    }
+    else if (std::fabs(rotation - targetRotation) > 0.01f) 
+    {
+        // Intent is true.
+        intent = true;
+        // And target transform is changed to targetRotation.
+        targetTransform.setRotationRad(targetRotation);
     }
     else { intent = false; }
 
@@ -74,7 +91,6 @@ void MovementCore::update()
 {
     // Get current transform properties of object.
     Vector2 position = transform.getPosition();
-    float rotation = transform.getRotationRad();
 
     // Calculate movement change based on direction and speed.
     float deltaX = std::cos(direction) * speed;
@@ -102,7 +118,7 @@ void MovementCore::update()
     position.y += deltaY;
 
     transform.setPosition(position);
-    transform.setRotationRad(rotation);
+    transform.setRotationRad(targetRotation);
 
     // Decrease the speed every frame.
     speed *= 0.9f;
@@ -114,7 +130,6 @@ void MovementCore::update(const CollisionProperties& collisionProperties)
 {
     // Get current transform properties of object.
     Vector2 position = transform.getPosition();
-    float rotation = transform.getRotationRad();
 
     // Calculate movement change based on direction and speed.
     float deltaX = std::cos(direction) * speed;
@@ -144,7 +159,7 @@ void MovementCore::update(const CollisionProperties& collisionProperties)
     if (!collisionProperties.getIsColliding()) 
     {
         transform.setPosition(position);
-        transform.setRotationRad(rotation);
+        transform.setRotationRad(targetRotation);
     }
 
     // Decrease the speed every frame.

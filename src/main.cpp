@@ -28,14 +28,14 @@ int main()
     SetTargetFPS(60);
 
     // Player object initialisation.
-    std::unique_ptr<Shape> playerShape = Shape::makePolygon({
-        {8.66f, 5.0f},
+    std::unique_ptr<Shape> playerShape = Shape::makeTriangle(//{
+        //{8.66f, 5.0f},
         {0.0f, 10.0f},
-        {-8.66f, 5.0f},
-        {-8.66f, -5.0f},
-        {0.0f, -10.0f},
-        {8.66f, -5.0f}
-    }
+        //{-8.66f, 5.0f},
+        {8.66f, -5.0f},
+        //{0.0f, -10.0f},
+        {-8.66f, -5.0f}
+    //}
     );
     ObjectTransform playerTransform = ObjectTransform((Vector2){75.0f,75.0f}, 0, 1);
     std::unique_ptr<Player> player = Player::makePlayer(std::move(playerShape), playerTransform, GOLD);
@@ -79,6 +79,9 @@ int main()
     // Positional arguments.
     float wheelMove;
     Vector2 mousePos;
+    float targetRotation;
+    float tmpX = 0.0f;
+    float tmpY = 0.0f;
 
     // Logical arguments.
     bool showedges = false;
@@ -255,6 +258,13 @@ int main()
             worldGen.reset(tmpSeed, tmpScale, tmpPer + (wheelMove * 0.02), tmpThresh);
             needsRefresh = true; 
         }
+
+        tmpX = player->getTransform().getPosition().x;
+        tmpY = player->getTransform().getPosition().y;
+        float dx = mousePos.x - tmpX;
+        float dy = mousePos.y - tmpY;
+        targetRotation = atan2f(dy, dx) * RAD2DEG;
+        player->setTargetRotationDegrees(targetRotation);
 
         // 2.2 Updates and logic.
         // ---------------------

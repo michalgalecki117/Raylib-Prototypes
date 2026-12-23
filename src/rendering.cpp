@@ -41,7 +41,7 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
             float scaledX = relX * scale;
             float scaledY = relY * scale;
 
-            float rotX = (scaledX * cosA) + (scaledY * sinA);
+            float rotX = (scaledX * cosA) - (scaledY * sinA);
             float rotY = (scaledX * sinA) + (scaledY * cosA);
 
             return (Vector2){rotX + position.x, rotY + position.y};

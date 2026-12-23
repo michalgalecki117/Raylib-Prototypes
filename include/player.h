@@ -18,6 +18,7 @@ private:
     float speed;
     float direction;
     float targetDirection;
+    float targetRotation;
 
     // Private constructor.
     // Transform not constant as the movement engine should modify it.    
@@ -34,6 +35,10 @@ public:
     float getDirection() const { return direction; }
     void setTargetDirection(float direction) { this->targetDirection = direction; }
     void setTargetDirectionDegrees(float direction);
+
+    float getRotation() const { return transform.getRotation(); }
+    void setTargetRotation(float rotation) { this->targetRotation = rotation; }
+    void setTargetRotationDegrees(float rotation);
 
     // Attempt movement, send query to CollisionCore to check collisions first.
     myQueries::CollisionPacket attempt(const ICollideableLogic& object);
@@ -71,6 +76,9 @@ public:
     float getDirection() const { return movement.getDirection(); }
     void setTargetDirection(float direction) { movement.setTargetDirection(direction); }
     void setTargetDirectionDegrees(float direction) {movement.setTargetDirectionDegrees(direction); }
+    float getRotation() const { return transform.getRotation(); }
+    void setTargetRotation(float rotation) { movement.setTargetRotation(rotation); }
+    void setTargetRotationDegrees(float rotation) { movement.setTargetRotationDegrees(rotation); }
 
     // Implementation of ICollideableLogic.
     CollisionProperties& getCollisionProperties() override { return collisionProperties; }
