@@ -61,8 +61,8 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
         float height = size.y * scale;
 
         Rectangle rect = {
-            trueMiddle.x - (width / 2.0f), 
-            trueMiddle.y - (height / 2.0f), 
+            trueMiddle.x, 
+            trueMiddle.y, 
             width, 
             height
         };
