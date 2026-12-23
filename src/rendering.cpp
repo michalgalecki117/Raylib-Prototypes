@@ -42,7 +42,7 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
             float scaledY = relY * scale;
 
             float rotX = (scaledX * cosA) + (scaledY * sinA);
-            float rotY = (scaledX * sinA) - (scaledY * cosA);
+            float rotY = (scaledX * sinA) + (scaledY * cosA);
 
             return (Vector2){rotX + position.x, rotY + position.y};
         };
@@ -100,7 +100,6 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
         Vector2 realPos2 = translateVertex(pos2);
 
         DrawLineV(realPos1, realPos2,color);
-
     }
 
     if (const auto* polygon = dynamic_cast<const TPolygon*>(&shape)) 
@@ -108,26 +107,40 @@ void ShapeDrawer::draw(const ObjectTransform& transform) const
         const std::vector<CDT::V2d<double>>& points = polygon->getPoints();
         const std::vector<CDT::Triangle>& triangles = polygon->getTriangles();
 
-        // Gets every CDT triangle in mesh.
+        if (points.empty() || triangles.empty()) 
+        {
+            return;
+        }
+
+        // 2. Fill CDT triangles, normalizing winding to match raylib's DrawTriangle.
+        auto signedArea2 = [](Vector2 a, Vector2 b, Vector2 c) -> float {
+            return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        };
+
         for (const CDT::Triangle& t : triangles) 
         {
-            // Get all 3 indexes of the triangle points.
             size_t i0 = t.vertices[0];
             size_t i1 = t.vertices[1];
             size_t i2 = t.vertices[2];
-    
-            // Get the actual V2d point from points based on index.
-            const CDT::V2d<double> pt0 = points[i0];
-            const CDT::V2d<double> pt1 = points[i1];
-            const CDT::V2d<double> pt2 = points[i2];
 
-            // Convert V2d point to Vector2 point to allow drawing.
-            Vector2 v0 = translateVertex({ static_cast<float>(pt0.x), static_cast<float>(pt0.y) });
-            Vector2 v1 = translateVertex({ static_cast<float>(pt1.x), static_cast<float>(pt1.y) });
-            Vector2 v2 = translateVertex({ static_cast<float>(pt2.x), static_cast<float>(pt2.y) });
+            if (i0 >= points.size() || i1 >= points.size() || i2 >= points.size()) 
+            {
+                continue;
+            }
 
-            // Draw actual triangle overlay.
-            DrawTriangle(v0, v1, v2, color);
+            Vector2 v0 = translateVertex({ static_cast<float>(points[i0].x), static_cast<float>(points[i0].y) });
+            Vector2 v1 = translateVertex({ static_cast<float>(points[i1].x), static_cast<float>(points[i1].y) });
+            Vector2 v2 = translateVertex({ static_cast<float>(points[i2].x), static_cast<float>(points[i2].y) });
+
+            // Skip degenerate slivers, otherwise draw with consistent winding.
+            if (std::fabs(signedArea2(v0, v1, v2)) < 1e-4f) 
+            {
+                continue;
+            }
+
+            // If CDT/raylib disagrees on winding for your build, draw both orders
+            // only if the first one still leaves gaps—start with v0, v2, v1.
+            DrawTriangle(v0, v2, v1, color);
         }
     }
 }

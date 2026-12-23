@@ -176,8 +176,20 @@ bool CollisionCore::checkCollisions(const Shape& shape1, const ObjectTransform& 
     // TESTING TEMPORARY
     if (const auto* rectangle = dynamic_cast<const TRectangle*>(&shape1))
     {
-        // Delegate collision checking to raylib's CheckCollisionLineRec function.
-        return CheckCollisionLineRec(points[edge.first], points[edge.second], {transform1.getPosition().x, transform1.getPosition().y, rectangle->getSize().x, rectangle->getSize().y});
+        const Vector2 pos = transform1.getPosition();
+        const Vector2 mid = rectangle->getMiddle();
+        const Vector2 size = rectangle->getSize();
+
+        // Matches ShapeDrawer::draw's centered anchor when middle is (0, 0),
+        // while still respecting a non-zero middle offset.
+        Rectangle rect{
+            pos.x + mid.x - (size.x * 0.5f),
+            pos.y + mid.y - (size.y * 0.5f),
+            size.x,
+            size.y
+        };
+
+    return CheckCollisionLineRec(points[edge.first], points[edge.second], rect);
     }
 
     // Dynamic cast to triangle, if applicable.
@@ -194,10 +206,35 @@ bool CollisionCore::checkCollisions(const Shape& shape1, const ObjectTransform& 
         return (
             CheckCollisionLines(points[edge.first], points[edge.second], p1, p2, nullptr) ||
             CheckCollisionLines(points[edge.first], points[edge.second], p2, p3, nullptr) ||
-            CheckCollisionLines(points[edge.first], points[edge.second], p3, p1, nullptr)
+            CheckCollisionLines(points[edge.first], points[edge.second], p3, p1, nullptr) ||
+            CheckCollisionPointTriangle(points[edge.first], p1, p2, p3) ||
+            CheckCollisionPointTriangle(points[edge.second], p1, p2, p3)
         );
-        
     }
+
+    // Dynamic cast to polygon, if applicable.
+    // This ignores rotation and scale for now. TO DO LATER.
+    // TESTING TEMPORARY
+    if (const auto* polygon = dynamic_cast<const TPolygon*>(&shape1))
+    {
+        // As polygon is made up of triangles, we can simply check each triangle for collisions.
+        const std::vector<CDT::Triangle>& triangles = polygon->getTriangles();
+        for (const CDT::Triangle& t : triangles) 
+        {
+            Vector2 p1 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[0]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[0]].y)};
+            Vector2 p2 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[1]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[1]].y)};
+            Vector2 p3 = {transform1.getPosition().x + static_cast<float>(polygon->getPoints()[t.vertices[2]].x), transform1.getPosition().y + static_cast<float>(polygon->getPoints()[t.vertices[2]].y)};
+
+            if (
+                CheckCollisionLines(points[edge.first], points[edge.second], p1, p2, nullptr) ||
+                CheckCollisionLines(points[edge.first], points[edge.second], p2, p3, nullptr) ||
+                CheckCollisionLines(points[edge.first], points[edge.second], p3, p1, nullptr) ||
+                CheckCollisionPointTriangle(points[edge.first], p1, p2, p3) ||
+                CheckCollisionPointTriangle(points[edge.second], p1, p2, p3)
+            ) { return true; }
+        }
+    }
+
 
 
 return false;
@@ -274,9 +311,6 @@ void CollisionCore::update(const std::vector<myQueries::CollisionPacket>& packet
         Vector2 trueMiddle;
         trueMiddle.x = x + middle.x;
         trueMiddle.y = y + middle.y;
-        // TEMPORARY TESTING
-        // THE PROBLEM IS RIGHT HERE, THE TRUE MIDDLE IS SUPPOSED TO BE USED ALONGSIDE THE TRANSFORM
-        // HONESTLY MAYBE EVEN REPLACING THE TRANSFORM POSITION.
 
         // Extract from that the minimum and maximum possible chunks.
         // That any given edge can be in.
