@@ -96,22 +96,27 @@ void MovementCore::update()
     float deltaX = std::cos(direction) * speed;
     float deltaY = std::sin(direction) * speed;
 
-    // Ignore smoothing out under very low speeds.
-    if (speed <= 0.5f) 
-    {
-        // Directly set the new target_direction as the current direction.
-        direction = targetDirection;
-    }
     // Smooth out rotation.
-    else if (speed >= 1.0f)
+    if (speed > 0.5f)
     {
         // Calculate the difference in direction, between current and target.
         float difference = fmod(targetDirection - direction + 3.0f * PI, 2.0f * PI);
         // Ensure difference rotates the shortest way. Not always to the right or left.
         if (difference < 0.0f) { difference += 2.0f * PI; }
         difference -= PI;
-        // Smooth out the transition over time by only rotating a fraction of the difference.
-        direction += (difference * 0.20f);
+        if (std::fabs(difference) < (0.95f * PI))
+        {
+            // Smooth out the transition over time by only rotating a fraction of the difference.
+            direction += (difference * 0.20f);
+        }
+        // Or switch to target direction if the difference is too large.
+        else { direction = targetDirection; }
+    }
+    // Ignore smoothing out under very low speeds.
+    else
+    {
+        // Directly set the new target_direction as the current direction.
+        direction = targetDirection;
     }
 
     position.x += deltaX;
@@ -135,22 +140,27 @@ void MovementCore::update(const CollisionProperties& collisionProperties)
     float deltaX = std::cos(direction) * speed;
     float deltaY = std::sin(direction) * speed;
 
-    // Ignore smoothing out under very low speeds.
-    if (speed <= 0.5f) 
-    {
-        // Directly set the new target_direction as the current direction.
-        direction = targetDirection;
-    }
     // Smooth out rotation.
-    else if (speed >= 1.0f)
+    if (speed > 0.5f)
     {
         // Calculate the difference in direction, between current and target.
         float difference = fmod(targetDirection - direction + 3.0f * PI, 2.0f * PI);
         // Ensure difference rotates the shortest way. Not always to the right or left.
         if (difference < 0.0f) { difference += 2.0f * PI; }
         difference -= PI;
-        // Smooth out the transition over time by only rotating a fraction of the difference.
-        direction += (difference * 0.20f);
+        if (std::fabs(difference) < (0.95f * PI))
+        {
+            // Smooth out the transition over time by only rotating a fraction of the difference.
+            direction += (difference * 0.20f);
+        }
+        // Or switch to target direction if the difference is too large.
+        else { direction = targetDirection; }
+    }
+    // Ignore smoothing out under very low speeds.
+    else 
+    {
+        // Directly set the new target_direction as the current direction.
+        direction = targetDirection;
     }
 
     position.x += deltaX;

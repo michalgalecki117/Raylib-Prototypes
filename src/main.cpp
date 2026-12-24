@@ -292,7 +292,6 @@ int main()
             {
                 float angleDeg = std::atan2(moveY, moveX) * (180.0f / PI);
                 player->setTargetDirectionDegrees(angleDeg);
-                player->setSpeed(2.0f);
             }
 
         // Get player movement attempt query for CollisionCore.
@@ -303,7 +302,7 @@ int main()
 
         // Player movemment update.
         player->update();
-
+        if (moveX != 0.0f || moveY != 0.0f) { player->setSpeed(2.0f); }
 
         // 2.3 Drawing
         // -----------
